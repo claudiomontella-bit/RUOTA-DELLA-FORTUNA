@@ -150,8 +150,10 @@ function rifiutaGiocatore(idx) {
   req.conn.send({ type: "JOIN_REJECTED" });
   aggiornaListaRegia();
 }
-
 function inviaRichiestaIngresso() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
   if (!connesso) return;
   const nome = document.getElementById("playerNameInput").value.trim() || "Concorrente";
   document.getElementById("btnChiediEntrata").disabled = true;
