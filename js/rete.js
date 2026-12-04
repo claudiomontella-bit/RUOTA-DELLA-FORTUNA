@@ -9,16 +9,27 @@ let connessioniGiocatori = [];
 let mioSlot = -1;
 
 function avviaRete() {
+  if (typeof Peer === "undefined") {
+    document.getElementById("roomCodeText").textContent =
+      "Errore: libreria rete non caricata. Ricarica la pagina.";
+    return;
+  }
+
   if (!isPlayer) {
-    // MODALITÀ REGIA (PC / TV)
     const codice = "RUOTA-" + Math.random().toString(36).substring(2, 6).toUpperCase();
-    peer = new Peer(codice);
+    peer = new Peer(codice, { debug: 1 });
 
     peer.on("open", (id) => {
       const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${id}`;
       document.getElementById("qrImg").src =
-        `https://qrserver.com{encodeURIComponent(linkIngresso)}`;
-      document.getElementById("roomCodeText").textContent = `STANZA: ${id}`;
+        `https://quickchart.io{encodeURIComponent(linkIngresso)}`;
+      document.getElementById("roomCodeText").innerHTML =
+        `STANZA: <strong>${id}</strong><br><small style="font-weight:400;">${linkIngresso}</small>`;
+    });
+
+    peer.on("error", (err) => {
+      document.getElementById("roomCodeText").textContent =
+        "Errore connessione: " + err.type + " (ricarica)";
     });
 
     peer.on("connection", (conn) => {
@@ -32,7 +43,6 @@ function avviaRete() {
       });
     });
   } else {
-    // MODALITÀ CONCORRENTE (SMARTPHONE)
     document.getElementById("lobbyHost").classList.add("hidden");
     document.getElementById("lobbyPlayer").classList.remove("hidden");
     peer = new Peer();
