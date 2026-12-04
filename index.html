@@ -7,30 +7,50 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1e3a8a" />
+  <script src="https://unpkg.com"></script>
 </head>
 <body>
   <h1>LA RUOTA DELLA FORTUNA</h1>
 
-  <div id="lobby">
-    <h2>Benvenuti in Studio!</h2>
-    <p>Inserite i nomi dei 3 concorrenti per iniziare</p>
-    <div class="input-group">
-      <label>CONCORRENTE 1 (Postazione Rossa)</label>
-      <input id="name1" type="text" placeholder="Es. Marco" maxlength="16" />
+  <!-- 1A. REGIA / CONDUTTORE (QR CODE E ACCETTAZIONE) -->
+  <div id="lobbyHost" class="lobby-card">
+    <h2>🎬 REGIA DEL CONDUTTORE</h2>
+    <p>Inquadra il QR Code dal telefono per entrare in studio</p>
+    <div class="qr-box">
+      <img id="qrImg" alt="QR Code Stanza" />
+      <div id="roomCodeText" class="room-code">Creazione stanza...</div>
     </div>
-    <div class="input-group">
-      <label>CONCORRENTE 2 (Postazione Gialla)</label>
-      <input id="name2" type="text" placeholder="Es. Giulia" maxlength="16" />
+
+    <div class="regia-section">
+      <div class="kb-label">Richieste in arrivo</div>
+      <div id="listaRichieste" class="list-box">In attesa dei giocatori...</div>
     </div>
-    <div class="input-group">
-      <label>CONCORRENTE 3 (Postazione Blu)</label>
-      <input id="name3" type="text" placeholder="Es. Luca" maxlength="16" />
+
+    <div class="regia-section">
+      <div class="kb-label">Concorrenti in Studio (Max 3)</div>
+      <div id="listaAccettati" class="list-box">Nessun concorrente accettato</div>
     </div>
-    <button class="btn btn-spin full-btn" onclick="iniziaPartita()">
-      INIZIA LA PUNTATA
+
+    <button id="btnAvviaRegia" class="btn btn-spin full-btn" disabled onclick="iniziaPartitaRegia()">
+      INIZIA LA PUNTATA (0/3)
     </button>
   </div>
 
+  <!-- 1B. SCHERMATA INGRESSO CONCORRENTE (SMARTPHONE) -->
+  <div id="lobbyPlayer" class="lobby-card hidden">
+    <h2>📱 INGRESSO CONCORRENTE</h2>
+    <p id="playerJoinDesc">Inserisci il tuo nome per chiedere al conduttore di entrare</p>
+    <div id="joinFormBox">
+      <div class="input-group">
+        <label>IL TUO NOME</label>
+        <input id="playerNameInput" type="text" placeholder="Es. Marco" maxlength="16" />
+      </div>
+      <button id="btnChiediEntrata" class="btn btn-spin full-btn" onclick="inviaRichiestaIngresso()">
+        CHIEDI DI ENTRARE
+      </button>
+    </div>
+  </div>
+  <!-- 2A. SCHERMO TV / REGIA DURANTE IL GIOCO -->
   <div id="gameScreen">
     <div class="board-frame">
       <div id="tabellone"></div>
@@ -47,15 +67,9 @@
         <div class="pointer"></div>
         <canvas id="ruotaCanvas" width="330" height="330"></canvas>
         <div class="actions">
-          <button id="btnGira" class="btn btn-spin" onclick="giraRuota()">
-            GIRA LA RUOTA
-          </button>
-          <button id="btnRisolvi" class="btn btn-solve" onclick="apriModale()">
-            RISOLVI
-          </button>
-          <button id="btnProssima" class="btn btn-next" onclick="prossimaManche()">
-            PROSSIMA MANCHE
-          </button>
+          <button id="btnGira" class="btn btn-spin" onclick="giraRuota()">GIRA LA RUOTA</button>
+          <button id="btnRisolvi" class="btn btn-solve" onclick="apriModale()">RISOLVI</button>
+          <button id="btnProssima" class="btn btn-next" onclick="prossimaManche()">PROSSIMA MANCHE</button>
         </div>
       </div>
 
@@ -71,19 +85,46 @@
     </div>
   </div>
 
+  <!-- 2B. TELECOMANDO CONCORRENTE (SMARTPHONE) -->
+  <div id="playerScreen" class="player-remote hidden">
+    <div class="remote-header">
+      <div id="remName" class="p-name">Concorrente</div>
+      <div id="remScore" class="p-manche">0€ (Tot: 0€)</div>
+      <div id="remCar" class="car-badge hidden">🚗 CHIAVE AUTO</div>
+    </div>
+
+    <div id="remMsg" class="remote-msg">Attendi l'inizio...</div>
+
+    <div id="remControls" class="hidden">
+      <button id="remBtnGira" class="btn btn-spin full-btn mb-10" onclick="inviaAzione('SPIN')">
+        🎡 GIRA LA RUOTA
+      </button>
+      <button id="remBtnRisolvi" class="btn btn-solve full-btn mb-10" onclick="apriModale()">
+        💡 RISOLVI LA FRASE
+      </button>
+
+      <div class="keyboard-box">
+        <div class="kb-label" id="remLabelCons">Consonanti</div>
+        <div id="remConsonanti" class="kb-row mb-10"></div>
+        <div class="kb-label" id="remLabelVoc">Vocali (250€)</div>
+        <div id="remVocali" class="kb-row"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE SOLUZIONE (CONDIVISA REGIA + TELEFONO) -->
   <div id="modale" class="overlay">
     <form class="modal-card" onsubmit="verificaSoluzione(event)">
       <h2>Inserisci la soluzione completa</h2>
       <input id="inputSoluzione" type="text" placeholder="SCRIVI LA FRASE..." />
       <div class="modal-btns">
-        <button type="button" class="btn btn-gray" onclick="chiudiModale()">
-          Annulla
-        </button>
+        <button type="button" class="btn btn-gray" onclick="chiudiModale()">Annulla</button>
         <button type="submit" class="btn btn-solve">Conferma</button>
       </div>
     </form>
   </div>
 
+  <!-- MODALE BUSTE FINALI -->
   <div id="modaleBuste" class="overlay">
     <div class="modal-card">
       <h2 id="titoloFinale">LA RUOTA DELLE MERAVIGLIE!</h2>
@@ -93,13 +134,14 @@
         <button class="env-btn" onclick="apriBusta(1)">BUSTA 2</button>
         <button class="env-btn" onclick="apriBusta(2)">BUSTA 3</button>
       </div>
-      <button id="btnNuovaPartita" class="btn btn-spin full-btn hidden" onclick="location.reload()">
+      <button id="btnNuovaPartita" class="btn btn-spin full-btn hidden" onclick="location.href=location.pathname">
         NUOVA PARTITA
       </button>
     </div>
   </div>
 
   <script src="js/dati.js"></script>
+  <script src="js/rete.js"></script>
   <script src="js/gioco.js"></script>
 </body>
 </html>
