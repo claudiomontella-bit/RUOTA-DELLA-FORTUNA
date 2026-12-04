@@ -142,7 +142,7 @@ h1 {
 .btn-next { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #0f172a; display: none; }
 .btn-gray { background: #475569; color: #fff; }
 .full-btn { width: 100%; margin-top: 8px; font-size: 1rem; padding: 12px; }
-.hidden { display: none; }
+.hidden { display: none !important; }
 .mb-10 { margin-bottom: 10px; }
 .podio {
   display: grid; grid-template-columns: repeat(3, 1fr);
