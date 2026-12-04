@@ -1,3 +1,4 @@
+const frasiPartita = estraiFrasiPartita();
 let mancheCorrente = 0;
 let lettereIndovinate = [];
 let giocatori = [
