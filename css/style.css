@@ -245,3 +245,30 @@ body.wheel-focus .wheel-box {
 body.wheel-focus .wheel-box .actions {
   display: none;
 }
+/* EFFETTO TASTIERA IN PRIMO PIANO (PiP / ZOOM) */
+.keyboard-box { transition: transform 0.4s ease; }
+body.keyboard-focus .board-frame,
+body.keyboard-focus #messaggio,
+body.keyboard-focus .wheel-box,
+body.keyboard-focus .podio {
+  opacity: 0.18;
+  transform: scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.35s, transform 0.35s;
+}
+body.keyboard-focus .keyboard-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1.22);
+  z-index: 40;
+  width: 90%;
+  max-width: 520px;
+  box-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+}
+@media (max-width: 849px) {
+  body.keyboard-focus .keyboard-box {
+    transform: translate(-50%, -50%) scale(1.06);
+    width: 95%;
+  }
+}
