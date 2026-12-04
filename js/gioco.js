@@ -72,8 +72,7 @@ function disegnaRuota() {
 function getFraseAttuale() {
   return mancheCorrente < 3 ? frasiPartita.manche[mancheCorrente] : frasiPartita.finale;
 }
-}
-function aggiornaUI() {
+}function aggiornaUI() {
   const frase = getFraseAttuale();
   document.getElementById("categoria").textContent = "CATEGORIA: " + frase.categoria;
   document.getElementById("roundBadge").textContent =
