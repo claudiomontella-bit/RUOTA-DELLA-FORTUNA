@@ -17,7 +17,8 @@ function creaCanaleClient(clientIdTarget) {
   return {
     send: (msg) => {
       if (client && connesso) {
-        client.publish(`ruota-tv/${roomParam || codiceStanza}/client/${clientIdTarget}`, JSON.stringify(msg));
+        const room = roomParam || codiceStanza;
+        client.publish(`ruota-tv/${room}/client/${clientIdTarget}`, JSON.stringify(msg));
       }
     }
   };
@@ -31,7 +32,6 @@ function avviaRete() {
       "https://" + "quickchart.io/qr?size=160&text=" + encodeURIComponent(linkIngresso);
     document.getElementById("roomCodeText").innerHTML =
       `STANZA: <strong>${codiceStanza}</strong><br><span id="statoRete" style="color:#d97706;">⏳ Connessione server...</span>`;
-
     connettiBrokerHost();
   } else {
     document.getElementById("lobbyHost").classList.add("hidden");
@@ -58,14 +58,6 @@ function connettiBrokerHost() {
     if (st) {
       st.style.color = "#059669";
       st.textContent = "🟢 STUDIO ONLINE — Pronto!";
-    }
-  });
-
-  client.on("error", (err) => {
-    const st = document.getElementById("statoRete");
-    if (st) {
-      st.style.color = "#dc2626";
-      st.textContent = "❌ Errore rete: " + err.message;
     }
   });
 
@@ -107,42 +99,37 @@ function connettiBrokerPlayer() {
     const data = JSON.parse(payload.toString());
     if (data.type === "JOIN_ACCEPTED") {
       mioSlot = data.slot;
-      document.getElementById("lobbyPlayer").classList.add("hidden");
-      document.getElementById("playerScreen").classList.remove("hidden");
-      document.getElementById("remName").textContent = `${data.nome} (Postazione ${mioSlot + 1})`;
-      document.getElementById("remMsg").textContent = "✅ Accettato in studio! Attendi l'inizio...";
+      document.getElementById("playerJoinDesc").textContent =
+        `✅ Sei nella Postazione ${mioSlot + 1}! Attendi che il conduttore avvii la puntata...`;
+      document.getElementById("playerNameInput").disabled = true;
     } else if (data.type === "JOIN_REJECTED") {
       document.getElementById("playerJoinDesc").textContent = "❌ Richiesta rifiutata dalla regia.";
     } else if (data.type === "STATE_UPDATE") {
-      aggiornaSchermoTelefono(data.state);
+      riceviStatoDaRegia(data.state);
+    } else if (data.type === "WHEEL_SPIN") {
+      animaRuotaRemota(data.velocita);
     }
   });
 }
 
 function aggiornaListaRegia() {
   const reqBox = document.getElementById("listaRichieste");
-  if (richiesteInArrivo.length === 0) {
-    reqBox.innerHTML = "Nessuna richiesta in attesa...";
-  } else {
-    reqBox.innerHTML = richiesteInArrivo.map((r, i) => `
+  reqBox.innerHTML = richiesteInArrivo.length === 0
+    ? "Nessuna richiesta in attesa..."
+    : richiesteInArrivo.map((r, i) => `
       <div class="req-item">
         <span>👤 ${r.nome}</span>
         <div class="req-btns">
           <button class="btn-mini btn-solve" onclick="accettaGiocatore(${i})">ACCETTA</button>
           <button class="btn-mini btn-gray" onclick="rifiutaGiocatore(${i})">NO</button>
         </div>
-      </div>
-    `).join("");
-  }
+      </div>`).join("");
 
   const accBox = document.getElementById("listaAccettati");
-  if (connessioniGiocatori.length === 0) {
-    accBox.innerHTML = "Nessun concorrente accettato";
-  } else {
-    accBox.innerHTML = connessioniGiocatori.map((g, i) => `
-      <div class="req-item"><span>✅ Postazione ${i + 1}: ${g.nome}</span></div>
-    `).join("");
-  }
+  accBox.innerHTML = connessioniGiocatori.length === 0
+    ? "Nessun concorrente accettato"
+    : connessioniGiocatori.map((g, i) => `
+      <div class="req-item"><span>✅ Postazione ${i + 1}: ${g.nome}</span></div>`).join("");
 
   const btn = document.getElementById("btnAvviaRegia");
   btn.disabled = connessioniGiocatori.length === 0;
