@@ -217,3 +217,31 @@ h1 {
   background: linear-gradient(180deg, #dc2626, #991b1b); border: 2px solid #fde047;
   border-radius: 10px; padding: 16px 6px; color: #fff; font-weight: 900; cursor: pointer;
 }
+/* EFFETTO RUOTA IN PRIMO PIANO (PiP / ZOOM) */
+.wheel-box {
+  transition: transform 0.4s ease;
+}
+body.wheel-focus .board-frame,
+body.wheel-focus #messaggio,
+body.wheel-focus .podio,
+body.wheel-focus .keyboard-box {
+  opacity: 0.18;
+  transform: scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.35s, transform 0.35s;
+}
+body.wheel-focus .wheel-box {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(1.45);
+  z-index: 40;
+}
+@media (max-width: 849px) {
+  body.wheel-focus .wheel-box {
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+}
+body.wheel-focus .wheel-box .actions {
+  display: none;
+}
