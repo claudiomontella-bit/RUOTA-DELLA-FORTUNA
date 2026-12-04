@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1e3a8a" />
-       <script>
+  <script>
     const s = document.createElement("script");
     s.src = "https://" + "cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js";
     document.head.appendChild(s);
@@ -16,7 +16,7 @@
 <body>
   <h1>LA RUOTA DELLA FORTUNA</h1>
 
-  <!-- 1A. REGIA / CONDUTTORE (QR CODE E ACCETTAZIONE) -->
+  <!-- 1A. REGIA / CONDUTTORE (QR CODE) -->
   <div id="lobbyHost" class="lobby-card">
     <h2>🎬 REGIA DEL CONDUTTORE</h2>
     <p>Inquadra il QR Code dal telefono per entrare in studio</p>
@@ -43,18 +43,17 @@
   <!-- 1B. SCHERMATA INGRESSO CONCORRENTE (SMARTPHONE) -->
   <div id="lobbyPlayer" class="lobby-card hidden">
     <h2>📱 INGRESSO CONCORRENTE</h2>
-    <p id="playerJoinDesc">Inserisci il tuo nome per chiedere al conduttore di entrare</p>
-    <div id="joinFormBox">
-      <div class="input-group">
-        <label>IL TUO NOME</label>
-        <input id="playerNameInput" type="text" placeholder="Es. Marco" maxlength="16" />
-      </div>
-      <button id="btnChiediEntrata" class="btn btn-spin full-btn" onclick="inviaRichiestaIngresso()">
-        CHIEDI DI ENTRARE
-      </button>
+    <p id="playerJoinDesc">Inserisci il tuo nome per chiedere di entrare</p>
+    <div class="input-group">
+      <label>IL TUO NOME</label>
+      <input id="playerNameInput" type="text" placeholder="Es. Marco" maxlength="16" />
     </div>
+    <button id="btnChiediEntrata" class="btn btn-spin full-btn" onclick="inviaRichiestaIngresso()">
+      CHIEDI DI ENTRARE
+    </button>
   </div>
-  <!-- 2A. SCHERMO TV / REGIA DURANTE IL GIOCO -->
+
+  <!-- 2. SCHERMO DI GIOCO UNIFICATO (REGIA + SMARTPHONE) -->
   <div id="gameScreen">
     <div class="board-frame">
       <div id="tabellone"></div>
@@ -71,7 +70,7 @@
         <div class="pointer"></div>
         <canvas id="ruotaCanvas" width="330" height="330"></canvas>
         <div class="actions">
-          <button id="btnGira" class="btn btn-spin" onclick="giraRuota()">GIRA LA RUOTA</button>
+          <button id="btnGira" class="btn btn-spin" onclick="azioneGira()">GIRA LA RUOTA</button>
           <button id="btnRisolvi" class="btn btn-solve" onclick="apriModale()">RISOLVI</button>
           <button id="btnProssima" class="btn btn-next" onclick="prossimaManche()">PROSSIMA MANCHE</button>
         </div>
@@ -89,34 +88,7 @@
     </div>
   </div>
 
-  <!-- 2B. TELECOMANDO CONCORRENTE (SMARTPHONE) -->
-  <div id="playerScreen" class="player-remote hidden">
-    <div class="remote-header">
-      <div id="remName" class="p-name">Concorrente</div>
-      <div id="remScore" class="p-manche">0€ (Tot: 0€)</div>
-      <div id="remCar" class="car-badge hidden">🚗 CHIAVE AUTO</div>
-    </div>
-
-    <div id="remMsg" class="remote-msg">Attendi l'inizio...</div>
-
-    <div id="remControls" class="hidden">
-      <button id="remBtnGira" class="btn btn-spin full-btn mb-10" onclick="inviaAzione('SPIN')">
-        🎡 GIRA LA RUOTA
-      </button>
-      <button id="remBtnRisolvi" class="btn btn-solve full-btn mb-10" onclick="apriModale()">
-        💡 RISOLVI LA FRASE
-      </button>
-
-      <div class="keyboard-box">
-        <div class="kb-label" id="remLabelCons">Consonanti</div>
-        <div id="remConsonanti" class="kb-row mb-10"></div>
-        <div class="kb-label" id="remLabelVoc">Vocali (250€)</div>
-        <div id="remVocali" class="kb-row"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODALE SOLUZIONE (CONDIVISA REGIA + TELEFONO) -->
+  <!-- MODALE SOLUZIONE -->
   <div id="modale" class="overlay">
     <form class="modal-card" onsubmit="verificaSoluzione(event)">
       <h2>Inserisci la soluzione completa</h2>
