@@ -12,6 +12,7 @@ let finaleVocScelta = false;
 let timerInterval = null;
 let tempoRimasto = 15;
 let ultimoMessaggio = "Gira la ruota per iniziare!";
+let fraseCorrenteObj = frasiPartita.manche[0];
 
 const canvas = document.getElementById("ruotaCanvas");
 const ctx = canvas.getContext("2d");
@@ -35,9 +36,30 @@ function trasmettiStato() {
   const state = {
     giocatori, turno, statoTurno, mancheCorrente,
     lettereIndovinate, messaggio: ultimoMessaggio,
-    finaleConsScelte, finaleVocScelta
+    finaleConsScelte, finaleVocScelta,
+    fraseObj: getFraseAttuale(), angolo
   };
   connessioniGiocatori.forEach(c => c.conn.send({ type: "STATE_UPDATE", state }));
+}
+
+function riceviStatoDaRegia(st) {
+  document.getElementById("lobbyPlayer").classList.add("hidden");
+  document.getElementById("gameScreen").style.display = "flex";
+  giocatori = st.giocatori;
+  turno = st.turno;
+  statoTurno = st.statoTurno;
+  mancheCorrente = st.mancheCorrente;
+  lettereIndovinate = st.lettereIndovinate;
+  ultimoMessaggio = st.messaggio;
+  finaleConsScelte = st.finaleConsScelte;
+  finaleVocScelta = st.finaleVocScelta;
+  fraseCorrenteObj = st.fraseObj;
+  if (!isSpinning) {
+    angolo = st.angolo;
+    disegnaRuota();
+  }
+  document.getElementById("messaggio").textContent = ultimoMessaggio;
+  aggiornaUI();
 }
 
 function gestisciAzioneRemota(slot, action, payload) {
@@ -48,34 +70,12 @@ function gestisciAzioneRemota(slot, action, payload) {
   else if (action === "SOLVE") controllaTestoSoluzione(payload);
 }
 
-function aggiornaSchermoTelefono(st) {
-  const me = st.giocatori[mioSlot];
-  if (!me) return;
-  document.getElementById("remScore").textContent = `${me.manche}€ (Tot: ${me.totale}€)`;
-  document.getElementById("remCar").classList.toggle("hidden", !me.haAuto);
-  document.getElementById("remMsg").textContent = st.messaggio;
-
-  const mioTurno = st.turno === mioSlot && st.statoTurno !== "VITTORIA";
-  document.getElementById("remControls").classList.toggle("hidden", !mioTurno);
-  if (!mioTurno) return;
-
-  const isFin = st.mancheCorrente === 3;
-  document.getElementById("remBtnGira").style.display = (!isFin && st.statoTurno === "GIRA") ? "block" : "none";
-  document.getElementById("remBtnRisolvi").style.display = (st.statoTurno !== "FINALE_SCELTA") ? "block" : "none";
-
-  document.getElementById("remConsonanti").innerHTML = CONSONANTI.map(c => {
-    const dis = isFin
-      ? (st.statoTurno !== "FINALE_SCELTA" || st.finaleConsScelte >= 3 || st.lettereIndovinate.includes(c))
-      : (st.statoTurno !== "CONSONANTE" || st.lettereIndovinate.includes(c));
-    return `<button class="key-btn key-cons" onclick="inviaAzione('CONSONANT','${c}')" ${dis ? "disabled" : ""}>${c}</button>`;
-  }).join("");
-
-  document.getElementById("remVocali").innerHTML = VOCALI.map(v => {
-    const dis = isFin
-      ? (st.statoTurno !== "FINALE_SCELTA" || st.finaleVocScelta || st.lettereIndovinate.includes(v))
-      : (st.statoTurno !== "GIRA" || st.lettereIndovinate.includes(v) || me.manche < COSTO_VOCALE);
-    return `<button class="key-btn key-voc" onclick="inviaAzione('VOWEL','${v}')" ${dis ? "disabled" : ""}>${v}</button>`;
-  }).join("");
+function azioneGira() {
+  if (isPlayer) {
+    if (turno === mioSlot && statoTurno === "GIRA") inviaAzione("SPIN");
+  } else {
+    giraRuota();
+  }
 }
 
 function disegnaRuota() {
@@ -100,6 +100,7 @@ function disegnaRuota() {
 }
 
 function getFraseAttuale() {
+  if (isPlayer) return fraseCorrenteObj;
   return mancheCorrente < 3 ? frasiPartita.manche[mancheCorrente] : frasiPartita.finale;
 }
 function aggiornaUI() {
@@ -147,44 +148,41 @@ function aggiornaUI() {
     </div>
   `).join("");
 
+  const possoAgire = !isPlayer || (turno === mioSlot);
   const isFinale = mancheCorrente === 3;
-  document.getElementById("btnGira").disabled = statoTurno !== "GIRA";
-  document.getElementById("btnGira").style.display =
-    isFinale ? "none" : "inline-block";
+  document.getElementById("btnGira").disabled = !possoAgire || statoTurno !== "GIRA";
+  document.getElementById("btnGira").style.display = isFinale ? "none" : "inline-block";
+  document.getElementById("btnRisolvi").disabled = !possoAgire;
   document.getElementById("btnRisolvi").style.display =
-    (statoTurno === "VITTORIA" || statoTurno === "FINALE_SCELTA")
-      ? "none" : "inline-block";
+    (statoTurno === "VITTORIA" || statoTurno === "FINALE_SCELTA") ? "none" : "inline-block";
   document.getElementById("btnProssima").style.display =
-    (!isFinale && statoTurno === "VITTORIA") ? "inline-block" : "none";
+    (!isPlayer && !isFinale && statoTurno === "VITTORIA") ? "inline-block" : "none";
   document.getElementById("btnProssima").textContent =
     mancheCorrente === 2 ? "VAI AL ROUND FINALE" : "PROSSIMA MANCHE";
 
   document.getElementById("consonanti").innerHTML = CONSONANTI.map(c => {
-    const dis = isFinale
-      ? (statoTurno !== "FINALE_SCELTA" || finaleConsScelte >= 3 ||
-         lettereIndovinate.includes(c))
-      : (statoTurno !== "CONSONANTE" || lettereIndovinate.includes(c));
-    return `<button class="key-btn key-cons"
-      onclick="scegliConsonante('${c}')" ${dis ? "disabled" : ""}>${c}</button>`;
+    const dis = !possoAgire || (isFinale
+      ? (statoTurno !== "FINALE_SCELTA" || finaleConsScelte >= 3 || lettereIndovinate.includes(c))
+      : (statoTurno !== "CONSONANTE" || lettereIndovinate.includes(c)));
+    const fn = isPlayer ? `inviaAzione('CONSONANT','${c}')` : `scegliConsonante('${c}')`;
+    return `<button class="key-btn key-cons" onclick="${fn}" ${dis ? "disabled" : ""}>${c}</button>`;
   }).join("");
 
   document.getElementById("vocali").innerHTML = VOCALI.map(v => {
-    const dis = isFinale
-      ? (statoTurno !== "FINALE_SCELTA" || finaleVocScelta ||
-         lettereIndovinate.includes(v))
-      : (statoTurno !== "GIRA" || lettereIndovinate.includes(v) ||
-         giocatori[turno].manche < COSTO_VOCALE);
-    return `<button class="key-btn key-voc"
-      onclick="compraVocale('${v}')" ${dis ? "disabled" : ""}>${v}</button>`;
+    const dis = !possoAgire || (isFinale
+      ? (statoTurno !== "FINALE_SCELTA" || finaleVocScelta || lettereIndovinate.includes(v))
+      : (statoTurno !== "GIRA" || lettereIndovinate.includes(v) || giocatori[turno].manche < COSTO_VOCALE));
+    const fn = isPlayer ? `inviaAzione('VOWEL','${v}')` : `compraVocale('${v}')`;
+    return `<button class="key-btn key-voc" onclick="${fn}" ${dis ? "disabled" : ""}>${v}</button>`;
   }).join("");
 
-  trasmettiStato();
+  if (!isPlayer) trasmettiStato();
 }
 
 function setMsg(txt) {
   ultimoMessaggio = txt;
   document.getElementById("messaggio").textContent = txt;
-  trasmettiStato();
+  if (!isPlayer) trasmettiStato();
 }
 
 function passaTurno() {
@@ -194,40 +192,48 @@ function passaTurno() {
   setMsg(`Tocca a ${giocatori[turno].nome}: gira la ruota!`);
   aggiornaUI();
 }
+function animaRuotaRemota(velIniziale) {
+  if (isSpinning) return;
+  isSpinning = true;
+  let vel = velIniziale;
+  function step() {
+    angolo += vel;
+    vel *= 0.985;
+    disegnaRuota();
+    if (vel > 0.002) requestAnimationFrame(step);
+    else isSpinning = false;
+  }
+  requestAnimationFrame(step);
+}
+
 function giraRuota() {
   if (isSpinning || statoTurno !== "GIRA") return;
   initAudio();
   isSpinning = true;
   setMsg(`${giocatori[turno].nome} gira la ruota...`);
   let velocita = Math.random() * 0.25 + 0.38;
-  const attrito = 0.985;
+  connessioniGiocatori.forEach(c => c.conn.send({ type: "WHEEL_SPIN", velocita }));
   let ultimoSpicchio = -1;
 
   function anima() {
     angolo += velocita;
-    velocita *= attrito;
+    velocita *= 0.985;
     disegnaRuota();
 
     const arc = (2 * Math.PI) / SPICCHI.length;
     const norm = (1.5 * Math.PI - (angolo % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const idx = Math.floor(norm / arc);
-    if (idx !== ultimoSpicchio) {
-      playSound("tick");
-      ultimoSpicchio = idx;
-    }
+    if (idx !== ultimoSpicchio) { playSound("tick"); ultimoSpicchio = idx; }
 
-    if (velocita > 0.002) {
-      requestAnimationFrame(anima);
-    } else {
+    if (velocita > 0.002) { requestAnimationFrame(anima); }
+    else {
       isSpinning = false;
       const res = SPICCHI[idx];
       if (res.value === "BANCAROTTA") {
         playSound("errore");
         setMsg(`BANCAROTTA! ${giocatori[turno].nome} perde soldi e Auto!`);
-        giocatori[turno].manche = 0;
-        giocatori[turno].haAuto = false;
-        aggiornaUI();
-        setTimeout(passaTurno, 1600);
+        giocatori[turno].manche = 0; giocatori[turno].haAuto = false;
+        aggiornaUI(); setTimeout(passaTurno, 1600);
       } else if (res.value === "PASSA") {
         playSound("errore");
         setMsg("PASSA! Il turno passa al concorrente successivo.");
@@ -247,13 +253,9 @@ function giraRuota() {
 
 function scegliConsonante(lettera) {
   if (mancheCorrente === 3) {
-    if (statoTurno !== "FINALE_SCELTA" || finaleConsScelte >= 3 ||
-        lettereIndovinate.includes(lettera)) return;
-    lettereIndovinate.push(lettera);
-    finaleConsScelte++;
-    playSound("ding");
-    controllaFineSceltaFinale();
-    return;
+    if (statoTurno !== "FINALE_SCELTA" || finaleConsScelte >= 3 || lettereIndovinate.includes(lettera)) return;
+    lettereIndovinate.push(lettera); finaleConsScelte++; playSound("ding");
+    controllaFineSceltaFinale(); return;
   }
   if (statoTurno !== "CONSONANTE" || lettereIndovinate.includes(lettera)) return;
   lettereIndovinate.push(lettera);
@@ -261,68 +263,43 @@ function scegliConsonante(lettera) {
   if (occ > 0) {
     playSound("ding");
     if (premioSpicchio === "AUTO") {
-      giocatori[turno].haAuto = true;
-      giocatori[turno].manche += 500 * occ;
+      giocatori[turno].haAuto = true; giocatori[turno].manche += 500 * occ;
       setMsg(`🚗 PRESA LA CHIAVE AUTO + ${500 * occ}€!`);
     } else {
       const guadagno = occ * premioSpicchio;
       giocatori[turno].manche += guadagno;
       setMsg(`Ci sono ${occ} "${lettera}"! +${guadagno}€ a ${giocatori[turno].nome}.`);
     }
-    statoTurno = "GIRA";
-    aggiornaUI();
+    statoTurno = "GIRA"; aggiornaUI();
   } else {
-    playSound("errore");
-    setMsg(`Nessuna "${lettera}" nel tabellone!`);
-    aggiornaUI();
-    setTimeout(passaTurno, 1200);
+    playSound("errore"); setMsg(`Nessuna "${lettera}" nel tabellone!`);
+    aggiornaUI(); setTimeout(passaTurno, 1200);
   }
 }
-
 function compraVocale(vocale) {
   if (mancheCorrente === 3) {
-    if (statoTurno !== "FINALE_SCELTA" || finaleVocScelta ||
-        lettereIndovinate.includes(vocale)) return;
-    lettereIndovinate.push(vocale);
-    finaleVocScelta = true;
-    playSound("ding");
-    controllaFineSceltaFinale();
-    return;
+    if (statoTurno !== "FINALE_SCELTA" || finaleVocScelta || lettereIndovinate.includes(vocale)) return;
+    lettereIndovinate.push(vocale); finaleVocScelta = true; playSound("ding");
+    controllaFineSceltaFinale(); return;
   }
-  if (statoTurno !== "GIRA" || lettereIndovinate.includes(vocale) ||
-      giocatori[turno].manche < COSTO_VOCALE) return;
-  giocatori[turno].manche -= COSTO_VOCALE;
-  lettereIndovinate.push(vocale);
+  if (statoTurno !== "GIRA" || lettereIndovinate.includes(vocale) || giocatori[turno].manche < COSTO_VOCALE) return;
+  giocatori[turno].manche -= COSTO_VOCALE; lettereIndovinate.push(vocale);
   const occ = getFraseAttuale().testo.split("").filter(c => c === vocale).length;
-  if (occ > 0) {
-    playSound("ding");
-    setMsg(`Trovate ${occ} "${vocale}"!`);
-    aggiornaUI();
-  } else {
-    playSound("errore");
-    setMsg(`Nessuna "${vocale}"!`);
-    aggiornaUI();
-    setTimeout(passaTurno, 1200);
-  }
+  if (occ > 0) { playSound("ding"); setMsg(`Trovate ${occ} "${vocale}"!`); aggiornaUI(); }
+  else { playSound("errore"); setMsg(`Nessuna "${vocale}"!`); aggiornaUI(); setTimeout(passaTurno, 1200); }
 }
+
 function controllaFineSceltaFinale() {
   aggiornaUI();
   if (finaleConsScelte === 3 && finaleVocScelta) {
-    statoTurno = "FINALE_TIMER";
-    aggiornaUI();
-    tempoRimasto = 15;
+    statoTurno = "FINALE_TIMER"; aggiornaUI(); tempoRimasto = 15;
     setMsg(`⏱️ ${giocatori[turno].nome}, HAI 15 SECONDI! (${tempoRimasto}s)`);
     timerInterval = setInterval(() => {
       tempoRimasto--;
-      if (tempoRimasto > 0) {
-        setMsg(`⏱️ RISOLVI ORA! Tempo: ${tempoRimasto}s`);
-      } else {
-        clearInterval(timerInterval);
-        chiudiModale();
-        playSound("errore");
-        lettereIndovinate = frasiPartita.finale.testo.split("");
-        aggiornaUI();
-        mostraFinale(false);
+      if (tempoRimasto > 0) setMsg(`⏱️ RISOLVI ORA! Tempo: ${tempoRimasto}s`);
+      else {
+        clearInterval(timerInterval); chiudiModale(); playSound("errore");
+        lettereIndovinate = frasiPartita.finale.testo.split(""); aggiornaUI(); mostraFinale(false);
       }
     }, 1000);
   }
@@ -332,68 +309,45 @@ function apriModale() {
   document.getElementById("modale").style.display = "flex";
   document.getElementById("inputSoluzione").focus();
 }
-
-function chiudiModale() {
-  document.getElementById("modale").style.display = "none";
-}
+function chiudiModale() { document.getElementById("modale").style.display = "none"; }
 
 function verificaSoluzione(e) {
-  e.preventDefault();
-  chiudiModale();
+  e.preventDefault(); chiudiModale();
   const input = document.getElementById("inputSoluzione");
-  const testo = input.value;
-  input.value = "";
-  if (isPlayer) {
-    inviaAzione("SOLVE", testo);
-    return;
-  }
+  const testo = input.value; input.value = "";
+  if (isPlayer) { inviaAzione("SOLVE", testo); return; }
   controllaTestoSoluzione(testo);
 }
 
 function controllaTestoSoluzione(testo) {
   const corretta = (testo || "").trim().toUpperCase() === getFraseAttuale().testo;
   if (mancheCorrente === 3) {
-    clearInterval(timerInterval);
-    lettereIndovinate = frasiPartita.finale.testo.split("");
-    aggiornaUI();
+    clearInterval(timerInterval); lettereIndovinate = frasiPartita.finale.testo.split(""); aggiornaUI();
     if (corretta) { playSound("vittoria"); mostraFinale(true); }
     else { playSound("errore"); mostraFinale(false); }
     return;
   }
   if (corretta) {
-    playSound("vittoria");
-    lettereIndovinate = getFraseAttuale().testo.split("");
+    playSound("vittoria"); lettereIndovinate = getFraseAttuale().testo.split("");
     giocatori = giocatori.map((g, i) =>
-      i === turno
-        ? { ...g, totale: g.totale + Math.max(g.manche, 1000), manche: 0 }
-        : { ...g, manche: 0 }
+      i === turno ? { ...g, totale: g.totale + Math.max(g.manche, 1000), manche: 0 } : { ...g, manche: 0 }
     );
-    statoTurno = "VITTORIA";
-    setMsg(`ESATTO! ${giocatori[turno].nome} vince la manche!`);
-    aggiornaUI();
+    statoTurno = "VITTORIA"; setMsg(`ESATTO! ${giocatori[turno].nome} vince la manche!`); aggiornaUI();
   } else {
-    playSound("errore");
-    setMsg("Soluzione errata! Passa il turno.");
-    setTimeout(passaTurno, 1200);
+    playSound("errore"); setMsg("Soluzione errata! Passa il turno."); setTimeout(passaTurno, 1200);
   }
 }
 
 function prossimaManche() {
   mancheCorrente++;
   if (mancheCorrente < 3) {
-    lettereIndovinate = [];
-    statoTurno = "GIRA";
-    setMsg(`Manche ${mancheCorrente + 1}! Tocca a ${giocatori[turno].nome}.`);
-    aggiornaUI();
+    lettereIndovinate = []; statoTurno = "GIRA";
+    setMsg(`Manche ${mancheCorrente + 1}! Tocca a ${giocatori[turno].nome}.`); aggiornaUI();
   } else {
     let maxTot = -1;
-    giocatori.forEach((g, idx) => {
-      if (g.totale > maxTot) { maxTot = g.totale; turno = idx; }
-    });
-    lettereIndovinate = ["R", "S", "T", "L", "N", "E"];
-    statoTurno = "FINALE_SCELTA";
-    setMsg(`🏆 CAMPIONE: ${giocatori[turno].nome}! Scegli 3 consonanti e 1 vocale!`);
-    aggiornaUI();
+    giocatori.forEach((g, idx) => { if (g.totale > maxTot) { maxTot = g.totale; turno = idx; } });
+    lettereIndovinate = ["R", "S", "T", "L", "N", "E"]; statoTurno = "FINALE_SCELTA";
+    setMsg(`🏆 CAMPIONE: ${giocatori[turno].nome}! Scegli 3 consonanti e 1 vocale!`); aggiornaUI();
   }
 }
 
@@ -407,10 +361,8 @@ function mostraFinale(vinto) {
     document.getElementById("contenitoreBuste").style.display = "none";
     document.getElementById("btnNuovaPartita").style.display = "block";
   } else {
-    document.getElementById("titoloFinale").textContent =
-      `🎉 GRANDE ${campione.nome.toUpperCase()}!`;
-    document.getElementById("descFinale").textContent =
-      "Scegli una delle 3 buste finali!";
+    document.getElementById("titoloFinale").textContent = `🎉 GRANDE ${campione.nome.toUpperCase()}!`;
+    document.getElementById("descFinale").textContent = "Scegli una delle 3 buste finali!";
   }
 }
 
@@ -418,13 +370,11 @@ function apriBusta(idx) {
   const premi = ["🚗 AUTOMOBILE NUOVA!", "💰 50.000 EURO!", "💰 100.000 EURO!"];
   premi.sort(() => Math.random() - 0.5);
   const campione = giocatori[turno];
-  const premioBusta = campione.haAuto && premi[idx].includes("AUTO")
-    ? "💰 50.000 EURO EXTRA!" : premi[idx];
+  const premioBusta = campione.haAuto && premi[idx].includes("AUTO") ? "💰 50.000 EURO EXTRA!" : premi[idx];
   playSound("vittoria");
   document.getElementById("contenitoreBuste").style.display = "none";
   document.getElementById("descFinale").innerHTML =
-    `Nella busta c'era:<br><br>` +
-    `<strong style="font-size:1.4rem;color:#fbbf24;">${premioBusta}</strong><br><br>` +
+    `Nella busta c'era:<br><br><strong style="font-size:1.4rem;color:#fbbf24;">${premioBusta}</strong><br><br>` +
     `Totale: <strong>${campione.totale}€</strong> ${campione.haAuto ? "+ 🚗 AUTO" : ""}`;
   document.getElementById("btnNuovaPartita").style.display = "block";
 }
