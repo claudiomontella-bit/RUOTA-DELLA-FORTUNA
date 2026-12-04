@@ -159,23 +159,15 @@ function playSound(tipo) {
     }
   } catch (e) {}
 }
-let puntataIniziata = false;
+
 const siglaAudio = new Audio("audio/sigla.mp3");
-siglaAudio.loop = true;
 
 function avviaSigla() {
-  if (typeof isPlayer !== "undefined" && isPlayer) return;
-  siglaAudio.play().catch(() => {
-    document.addEventListener("click", () => {
-      if (!puntataIniziata) siglaAudio.play().catch(() => {});
-    }, { once: true });
-  });
+  siglaAudio.currentTime = 0;
+  siglaAudio.play().catch(() => {});
 }
 
 function fermaSigla() {
-  puntataIniziata = true;
   siglaAudio.pause();
   siglaAudio.currentTime = 0;
 }
-
-window.addEventListener("load", avviaSigla);
