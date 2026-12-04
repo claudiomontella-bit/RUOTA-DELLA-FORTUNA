@@ -60,7 +60,7 @@ function disegnaRuota() {
     ctx.restore();
   });
 
-  ctx.beginPath();
+    ctx.beginPath();
   ctx.arc(center, center, 26, 0, 2 * Math.PI);
   ctx.fillStyle = "#fbbf24";
   ctx.fill();
@@ -72,7 +72,7 @@ function disegnaRuota() {
 function getFraseAttuale() {
   return mancheCorrente < 3 ? frasiPartita.manche[mancheCorrente] : frasiPartita.finale;
 }
-}function aggiornaUI() {
+function aggiornaUI() {
   const frase = getFraseAttuale();
   document.getElementById("categoria").textContent = "CATEGORIA: " + frase.categoria;
   document.getElementById("roundBadge").textContent =
