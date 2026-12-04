@@ -7,6 +7,7 @@ const mioClientId = "CLI-" + Math.random().toString(36).substring(2, 8).toUpperC
 
 let client = null;
 let connesso = false;
+let codiceStanza = "";
 let topicHost = "";
 let richiesteInArrivo = [];
 let connessioniGiocatori = [];
@@ -22,78 +23,100 @@ function creaCanaleClient(clientIdTarget) {
   };
 }
 
-let codiceStanza = "";
-
 function avviaRete() {
-  if (typeof mqtt === "undefined") {
-    setTimeout(avviaRete, 250);
-    return;
-  }
-
   if (!isPlayer) {
     codiceStanza = "RUOTA-" + Math.random().toString(36).substring(2, 6).toUpperCase();
-    topicHost = `ruota-tv/${codiceStanza}/host`;
-    client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
+    const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${codiceStanza}`;
+    document.getElementById("qrImg").src =
+      "https://" + "quickchart.io/qr?size=160&text=" + encodeURIComponent(linkIngresso);
+    document.getElementById("roomCodeText").innerHTML =
+      `STANZA: <strong>${codiceStanza}</strong><br><span id="statoRete" style="color:#d97706;">⏳ Connessione server...</span>`;
 
-    client.on("connect", () => {
-      connesso = true;
-      client.subscribe(topicHost);
-      const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${codiceStanza}`;
-      document.getElementById("qrImg").src =
-        "https://" + "quickchart.io/qr?size=160&text=" + encodeURIComponent(linkIngresso);
-      document.getElementById("roomCodeText").innerHTML =
-        `STANZA: <strong>${codiceStanza}</strong><br><small style="font-weight:400;">${linkIngresso}</small>`;
-    });
-
-    client.on("message", (topic, payload) => {
-      const data = JSON.parse(payload.toString());
-      if (data.type === "JOIN_REQUEST") {
-        const giaPresente = richiesteInArrivo.some(r => r.clientId === data.clientId);
-        if (!giaPresente) {
-          richiesteInArrivo.push({
-            clientId: data.clientId,
-            conn: creaCanaleClient(data.clientId),
-            nome: data.nome
-          });
-          aggiornaListaRegia();
-        }
-      } else if (data.type === "PLAYER_ACTION") {
-        gestisciAzioneRemota(data.slot, data.action, data.payload);
-      }
-    });
+    connettiBrokerHost();
   } else {
     document.getElementById("lobbyHost").classList.add("hidden");
     document.getElementById("lobbyPlayer").classList.remove("hidden");
     const btn = document.getElementById("btnChiediEntrata");
     btn.disabled = true;
     btn.textContent = "CONNESSIONE ALLO STUDIO...";
-
-    topicHost = `ruota-tv/${roomParam}/host`;
-    const mioTopic = `ruota-tv/${roomParam}/client/${mioClientId}`;
-    client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
-
-    client.on("connect", () => {
-      connesso = true;
-      client.subscribe(mioTopic);
-      btn.disabled = false;
-      btn.textContent = "CHIEDI DI ENTRARE";
-    });
-
-    client.on("message", (topic, payload) => {
-      const data = JSON.parse(payload.toString());
-      if (data.type === "JOIN_ACCEPTED") {
-        mioSlot = data.slot;
-        document.getElementById("lobbyPlayer").classList.add("hidden");
-        document.getElementById("playerScreen").classList.remove("hidden");
-        document.getElementById("remName").textContent = `${data.nome} (Postazione ${mioSlot + 1})`;
-        document.getElementById("remMsg").textContent = "✅ Accettato in studio! Attendi l'inizio...";
-      } else if (data.type === "JOIN_REJECTED") {
-        document.getElementById("playerJoinDesc").textContent = "❌ Richiesta rifiutata dalla regia.";
-      } else if (data.type === "STATE_UPDATE") {
-        aggiornaSchermoTelefono(data.state);
-      }
-    });
+    connettiBrokerPlayer();
   }
+}
+
+function connettiBrokerHost() {
+  if (typeof mqtt === "undefined") {
+    setTimeout(connettiBrokerHost, 250);
+    return;
+  }
+  topicHost = `ruota-tv/${codiceStanza}/host`;
+  client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
+
+  client.on("connect", () => {
+    connesso = true;
+    client.subscribe(topicHost);
+    const st = document.getElementById("statoRete");
+    if (st) {
+      st.style.color = "#059669";
+      st.textContent = "🟢 STUDIO ONLINE — Pronto!";
+    }
+  });
+
+  client.on("error", (err) => {
+    const st = document.getElementById("statoRete");
+    if (st) {
+      st.style.color = "#dc2626";
+      st.textContent = "❌ Errore rete: " + err.message;
+    }
+  });
+
+  client.on("message", (topic, payload) => {
+    const data = JSON.parse(payload.toString());
+    if (data.type === "JOIN_REQUEST") {
+      if (!richiesteInArrivo.some(r => r.clientId === data.clientId)) {
+        richiesteInArrivo.push({
+          clientId: data.clientId,
+          conn: creaCanaleClient(data.clientId),
+          nome: data.nome
+        });
+        aggiornaListaRegia();
+      }
+    } else if (data.type === "PLAYER_ACTION") {
+      gestisciAzioneRemota(data.slot, data.action, data.payload);
+    }
+  });
+}
+
+function connettiBrokerPlayer() {
+  if (typeof mqtt === "undefined") {
+    setTimeout(connettiBrokerPlayer, 250);
+    return;
+  }
+  topicHost = `ruota-tv/${roomParam}/host`;
+  const mioTopic = `ruota-tv/${roomParam}/client/${mioClientId}`;
+  client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
+
+  client.on("connect", () => {
+    connesso = true;
+    client.subscribe(mioTopic);
+    const btn = document.getElementById("btnChiediEntrata");
+    btn.disabled = false;
+    btn.textContent = "CHIEDI DI ENTRARE";
+  });
+
+  client.on("message", (topic, payload) => {
+    const data = JSON.parse(payload.toString());
+    if (data.type === "JOIN_ACCEPTED") {
+      mioSlot = data.slot;
+      document.getElementById("lobbyPlayer").classList.add("hidden");
+      document.getElementById("playerScreen").classList.remove("hidden");
+      document.getElementById("remName").textContent = `${data.nome} (Postazione ${mioSlot + 1})`;
+      document.getElementById("remMsg").textContent = "✅ Accettato in studio! Attendi l'inizio...";
+    } else if (data.type === "JOIN_REJECTED") {
+      document.getElementById("playerJoinDesc").textContent = "❌ Richiesta rifiutata dalla regia.";
+    } else if (data.type === "STATE_UPDATE") {
+      aggiornaSchermoTelefono(data.state);
+    }
+  });
 }
 
 function aggiornaListaRegia() {
