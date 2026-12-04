@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>La Ruota della Fortuna</title>
-  <style>
+    <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
     body {
       min-height: 100vh;
@@ -13,121 +13,130 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 16px;
+      justify-content: center;
+      padding: 8px 16px;
       user-select: none;
     }
+    @media (min-width: 850px) {
+      body { height: 100vh; overflow: hidden; }
+    }
     h1 {
-      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      font-size: clamp(1.2rem, 2.8vh, 2rem);
       font-weight: 900;
       letter-spacing: 3px;
       color: #fbbf24;
       text-shadow: 0 3px 12px rgba(251, 191, 36, 0.5);
-      margin-bottom: 14px;
+      margin-bottom: 1vh;
       text-align: center;
     }
     .board-frame {
       width: 100%;
-      max-width: 860px;
+      max-width: 840px;
       background: linear-gradient(145deg, #f59e0b, #d97706);
-      padding: 12px;
-      border-radius: 18px;
-      border: 4px solid #fde68a;
-      box-shadow: 0 12px 35px rgba(0,0,0,0.6);
-      margin-bottom: 14px;
+      padding: 8px;
+      border-radius: 16px;
+      border: 3px solid #fde68a;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+      margin-bottom: 1vh;
     }
     #tabellone {
       background: #022c22;
-      padding: 12px;
-      border-radius: 12px;
+      padding: 8px;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
     .board-row {
       display: grid;
       grid-template-columns: repeat(14, 1fr);
-      gap: 5px;
+      gap: 4px;
     }
     .tile {
-      height: clamp(34px, 5vw, 52px);
-      border-radius: 6px;
+      height: clamp(26px, 4.3vh, 42px);
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      font-size: clamp(1rem, 2.5vw, 1.6rem);
+      font-size: clamp(0.9rem, 2.2vh, 1.4rem);
       transition: transform 0.3s, background 0.3s;
     }
     .tile-empty { background: #065f46; border: 2px solid #064e3b; }
     .tile-hidden { background: linear-gradient(180deg, #bae6fd, #7dd3fc); border: 2px solid #fbbf24; box-shadow: inset 0 0 6px rgba(0,0,0,0.3); }
     .tile-revealed { background: #ffffff; color: #0f172a; border: 2px solid #f59e0b; transform: scale(1.03); }
     #categoria {
-      margin-top: 10px;
+      margin-top: 6px;
       background: #1e3a8a;
       color: #fde047;
       text-align: center;
-      padding: 8px;
-      border-radius: 8px;
+      padding: 5px;
+      border-radius: 7px;
       font-weight: 800;
       letter-spacing: 2px;
       border: 2px solid #fbbf24;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
     }
     #messaggio {
       width: 100%;
-      max-width: 860px;
+      max-width: 840px;
       background: rgba(15, 23, 42, 0.9);
       border: 2px solid #fbbf24;
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 8px 12px;
       text-align: center;
       color: #fef08a;
       font-weight: 700;
-      font-size: 1.05rem;
-      margin-bottom: 18px;
+      font-size: 0.95rem;
+      margin-bottom: 1.4vh;
     }
     .main-grid {
       width: 100%;
-      max-width: 1000px;
+      max-width: 980px;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 24px;
+      gap: 18px;
       align-items: center;
     }
-    @media (min-width: 850px) { .main-grid { grid-template-columns: 360px 1fr; } }
+    @media (min-width: 850px) { .main-grid { grid-template-columns: 310px 1fr; } }
     .wheel-box { display: flex; flex-direction: column; align-items: center; position: relative; }
     .pointer {
       width: 0; height: 0;
-      border-left: 16px solid transparent;
-      border-right: 16px solid transparent;
-      border-top: 30px solid #ef4444;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 24px solid #ef4444;
       filter: drop-shadow(0 3px 4px rgba(0,0,0,0.7));
       z-index: 10;
-      margin-bottom: -12px;
+      margin-bottom: -10px;
     }
-    canvas { border-radius: 50%; box-shadow: 0 0 25px rgba(251, 191, 36, 0.4); }
-    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    #ruotaCanvas {
+      width: min(255px, 32vh);
+      height: min(255px, 32vh);
+      border-radius: 50%;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.4);
+    }
+    .actions { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
     .btn {
-      padding: 12px 22px;
+      padding: 9px 18px;
       border: none;
       border-radius: 999px;
       font-weight: 900;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
       cursor: pointer;
       transition: transform 0.15s, opacity 0.2s;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
     }
     .btn:active { transform: scale(0.96); }
     .btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .btn-spin { background: linear-gradient(180deg, #fbbf24, #d97706); color: #0f172a; }
     .btn-solve { background: linear-gradient(180deg, #10b981, #059669); color: #fff; }
     .btn-next { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #0f172a; display: none; }
-    .podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
     .player-card {
       background: rgba(15, 23, 42, 0.8);
       border: 2px solid #334155;
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 8px;
       text-align: center;
       opacity: 0.7;
       transition: all 0.25s;
@@ -136,24 +145,24 @@
       background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
       border-color: #fbbf24;
       opacity: 1;
-      transform: translateY(-4px);
-      box-shadow: 0 6px 18px rgba(251, 191, 36, 0.3);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(251, 191, 36, 0.3);
     }
-    .p-name { font-weight: 700; font-size: 0.9rem; color: #e2e8f0; }
-    .p-manche { font-size: 1.6rem; font-weight: 900; color: #fbbf24; margin: 4px 0; }
-    .p-totale { font-size: 0.8rem; color: #94a3b8; }
+    .p-name { font-weight: 700; font-size: 0.85rem; color: #e2e8f0; }
+    .p-manche { font-size: 1.35rem; font-weight: 900; color: #fbbf24; margin: 2px 0; }
+    .p-totale { font-size: 0.75rem; color: #94a3b8; }
     .keyboard-box {
       background: rgba(15, 23, 42, 0.85);
       border: 2px solid #334155;
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 12px 14px;
     }
-    .kb-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
-    .kb-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kb-label { font-size: 0.7rem; font-weight: 800; color: #94a3b8; letter-spacing: 1.5px; margin-bottom: 6px; text-transform: uppercase; }
+    .kb-row { display: flex; flex-wrap: wrap; gap: 5px; }
     .key-btn {
-      width: 38px; height: 42px;
-      border: none; border-radius: 8px;
-      font-weight: 800; font-size: 1rem;
+      width: 34px; height: 35px;
+      border: none; border-radius: 7px;
+      font-weight: 800; font-size: 0.9rem;
       color: #fff; cursor: pointer;
       transition: background 0.2s;
     }
