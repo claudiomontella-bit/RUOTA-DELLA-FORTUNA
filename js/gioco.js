@@ -70,7 +70,8 @@ function disegnaRuota() {
 }
 
 function getFraseAttuale() {
-  return mancheCorrente < 3 ? FRASI_MANCHE[mancheCorrente] : FRASE_FINALE;
+  return mancheCorrente < 3 ? frasiPartita.manche[mancheCorrente] : frasiPartita.finale;
+}
 }
 function aggiornaUI() {
   const frase = getFraseAttuale();
@@ -283,7 +284,7 @@ function controllaFineSceltaFinale() {
         clearInterval(timerInterval);
         chiudiModale();
         playSound("errore");
-        lettereIndovinate = FRASE_FINALE.testo.split("");
+        lettereIndovinate = frasiPartita.finale.testo.split("");
         aggiornaUI();
         mostraFinale(false);
       }
