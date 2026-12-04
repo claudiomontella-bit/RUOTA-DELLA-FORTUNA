@@ -2,52 +2,64 @@ const urlParams = new URLSearchParams(window.location.search);
 const roomParam = urlParams.get("room");
 const isPlayer = Boolean(roomParam);
 
-const peerConfig = {
-  config: {
-    iceServers: [
-      { urls: "stun:://google.com" },
-      { urls: "stun:://google.com" }
-    ]
-  }
-};
+const BROKER_URL = "wss://" + "broker.emqx.io:8084/mqtt";
+const mioClientId = "CLI-" + Math.random().toString(36).substring(2, 8).toUpperCase();
 
-let peer = null;
-let hostConn = null;
+let client = null;
+let connesso = false;
+let topicHost = "";
 let richiesteInArrivo = [];
 let connessioniGiocatori = [];
 let mioSlot = -1;
 
+function creaCanaleClient(clientIdTarget) {
+  return {
+    send: (msg) => {
+      if (client && connesso) {
+        client.publish(`ruota-tv/${roomParam || codiceStanza}/client/${clientIdTarget}`, JSON.stringify(msg));
+      }
+    }
+  };
+}
+
+let codiceStanza = "";
+
 function avviaRete() {
-  if (typeof Peer === "undefined") {
-    setTimeout(avviaRete, 300);
+  if (typeof mqtt === "undefined") {
+    setTimeout(avviaRete, 250);
     return;
   }
 
   if (!isPlayer) {
-    const codice = "RUOTA-" + Math.random().toString(36).substring(2, 6).toUpperCase();
-    peer = new Peer(codice, peerConfig);
+    codiceStanza = "RUOTA-" + Math.random().toString(36).substring(2, 6).toUpperCase();
+    topicHost = `ruota-tv/${codiceStanza}/host`;
+    client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
 
-    peer.on("open", (id) => {
-      const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${id}`;
+    client.on("connect", () => {
+      connesso = true;
+      client.subscribe(topicHost);
+      const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${codiceStanza}`;
       document.getElementById("qrImg").src =
         "https://" + "quickchart.io/qr?size=160&text=" + encodeURIComponent(linkIngresso);
       document.getElementById("roomCodeText").innerHTML =
-        `STANZA: <strong>${id}</strong><br><small style="font-weight:400;">${linkIngresso}</small>`;
+        `STANZA: <strong>${codiceStanza}</strong><br><small style="font-weight:400;">${linkIngresso}</small>`;
     });
 
-    peer.on("error", (err) => {
-      document.getElementById("roomCodeText").textContent = "Errore rete: " + err.type;
-    });
-
-    peer.on("connection", (conn) => {
-      conn.on("data", (data) => {
-        if (data.type === "JOIN_REQUEST") {
-          richiesteInArrivo.push({ conn, nome: data.nome });
+    client.on("message", (topic, payload) => {
+      const data = JSON.parse(payload.toString());
+      if (data.type === "JOIN_REQUEST") {
+        const giaPresente = richiesteInArrivo.some(r => r.clientId === data.clientId);
+        if (!giaPresente) {
+          richiesteInArrivo.push({
+            clientId: data.clientId,
+            conn: creaCanaleClient(data.clientId),
+            nome: data.nome
+          });
           aggiornaListaRegia();
-        } else if (data.type === "PLAYER_ACTION") {
-          gestisciAzioneRemota(data.slot, data.action, data.payload);
         }
-      });
+      } else if (data.type === "PLAYER_ACTION") {
+        gestisciAzioneRemota(data.slot, data.action, data.payload);
+      }
     });
   } else {
     document.getElementById("lobbyHost").classList.add("hidden");
@@ -56,13 +68,30 @@ function avviaRete() {
     btn.disabled = true;
     btn.textContent = "CONNESSIONE ALLO STUDIO...";
 
-    peer = new Peer(peerConfig);
-    peer.on("open", () => {
+    topicHost = `ruota-tv/${roomParam}/host`;
+    const mioTopic = `ruota-tv/${roomParam}/client/${mioClientId}`;
+    client = mqtt.connect(BROKER_URL, { clientId: mioClientId });
+
+    client.on("connect", () => {
+      connesso = true;
+      client.subscribe(mioTopic);
       btn.disabled = false;
       btn.textContent = "CHIEDI DI ENTRARE";
     });
-    peer.on("error", (err) => {
-      document.getElementById("playerJoinDesc").textContent = "Errore connessione: " + err.type;
+
+    client.on("message", (topic, payload) => {
+      const data = JSON.parse(payload.toString());
+      if (data.type === "JOIN_ACCEPTED") {
+        mioSlot = data.slot;
+        document.getElementById("lobbyPlayer").classList.add("hidden");
+        document.getElementById("playerScreen").classList.remove("hidden");
+        document.getElementById("remName").textContent = `${data.nome} (Postazione ${mioSlot + 1})`;
+        document.getElementById("remMsg").textContent = "✅ Accettato in studio! Attendi l'inizio...";
+      } else if (data.type === "JOIN_REJECTED") {
+        document.getElementById("playerJoinDesc").textContent = "❌ Richiesta rifiutata dalla regia.";
+      } else if (data.type === "STATE_UPDATE") {
+        aggiornaSchermoTelefono(data.state);
+      }
     });
   }
 }
@@ -113,37 +142,24 @@ function rifiutaGiocatore(idx) {
 }
 
 function inviaRichiestaIngresso() {
-  if (!peer || !peer.open) return;
+  if (!connesso) return;
   const nome = document.getElementById("playerNameInput").value.trim() || "Concorrente";
   document.getElementById("btnChiediEntrata").disabled = true;
-  document.getElementById("playerJoinDesc").textContent = "⏳ Collegamento con la Regia in corso...";
-
-  hostConn = peer.connect(roomParam, { reliable: true });
-  hostConn.on("open", () => {
-    document.getElementById("playerJoinDesc").textContent = "⏳ Richiesta inviata! Attendi il conduttore...";
-    hostConn.send({ type: "JOIN_REQUEST", nome });
-  });
-  hostConn.on("error", () => {
-    document.getElementById("playerJoinDesc").textContent = "❌ Impossibile raggiungere la Regia. Riprova.";
-    document.getElementById("btnChiediEntrata").disabled = false;
-  });
-  hostConn.on("data", (data) => {
-    if (data.type === "JOIN_ACCEPTED") {
-      mioSlot = data.slot;
-      document.getElementById("lobbyPlayer").classList.add("hidden");
-      document.getElementById("playerScreen").classList.remove("hidden");
-      document.getElementById("remName").textContent = `${data.nome} (Postazione ${mioSlot + 1})`;
-      document.getElementById("remMsg").textContent = "✅ Accettato in studio! Attendi l'inizio...";
-    } else if (data.type === "JOIN_REJECTED") {
-      document.getElementById("playerJoinDesc").textContent = "❌ Richiesta rifiutata dalla regia.";
-    } else if (data.type === "STATE_UPDATE") {
-      aggiornaSchermoTelefono(data.state);
-    }
-  });
+  document.getElementById("playerJoinDesc").textContent = "⏳ Richiesta inviata! Attendi il conduttore...";
+  client.publish(topicHost, JSON.stringify({
+    type: "JOIN_REQUEST",
+    clientId: mioClientId,
+    nome
+  }));
 }
 
 function inviaAzione(action, payload = null) {
-  if (hostConn && hostConn.open) {
-    hostConn.send({ type: "PLAYER_ACTION", slot: mioSlot, action, payload });
+  if (connesso) {
+    client.publish(topicHost, JSON.stringify({
+      type: "PLAYER_ACTION",
+      slot: mioSlot,
+      action,
+      payload
+    }));
   }
 }
