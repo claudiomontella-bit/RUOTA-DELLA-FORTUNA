@@ -22,7 +22,7 @@ function avviaRete() {
     peer.on("open", (id) => {
       const linkIngresso = `${window.location.origin}${window.location.pathname}?room=${id}`;
       document.getElementById("qrImg").src =
-        `https://quickchart.io{encodeURIComponent(linkIngresso)}`;
+      "https://" + "quickchart.io/qr?size=160&text=" + encodeURIComponent(linkIngresso);
       document.getElementById("roomCodeText").innerHTML =
         `STANZA: <strong>${id}</strong><br><small style="font-weight:400;">${linkIngresso}</small>`;
     });
