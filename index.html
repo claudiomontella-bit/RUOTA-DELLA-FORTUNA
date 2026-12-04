@@ -14,8 +14,21 @@
   </script>
 </head>
 <body>
-  <h1>LA RUOTA DELLA FORTUNA</h1>
-
+    <div class="header-bar">
+    <h1>LA RUOTA DELLA FORTUNA</h1>
+    <button id="btnFull" class="btn-full" onclick="toggleFullscreen()">
+      ⛶ Schermo Intero
+    </button>
+  </div>
+  <script>
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  </script>
   <!-- 1A. REGIA / CONDUTTORE (QR CODE) -->
   <div id="lobbyHost" class="lobby-card">
     <h2>🎬 REGIA DEL CONDUTTORE</h2>
