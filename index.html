@@ -4,62 +4,225 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>La Ruota della Fortuna</title>
-  <script src="https://tailwindcss.com"></script>
-  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e3a8a 0%, #0f172a 65%, #020617 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      user-select: none;
+    }
+    h1 {
+      font-size: clamp(1.6rem, 4vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #fbbf24;
+      text-shadow: 0 3px 12px rgba(251, 191, 36, 0.5);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .board-frame {
+      width: 100%;
+      max-width: 860px;
+      background: linear-gradient(145deg, #f59e0b, #d97706);
+      padding: 12px;
+      border-radius: 18px;
+      border: 4px solid #fde68a;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+      margin-bottom: 14px;
+    }
+    #tabellone {
+      background: #022c22;
+      padding: 12px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(14, 1fr);
+      gap: 5px;
+    }
+    .tile {
+      height: clamp(34px, 5vw, 52px);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: clamp(1rem, 2.5vw, 1.6rem);
+      transition: transform 0.3s, background 0.3s;
+    }
+    .tile-empty { background: #065f46; border: 2px solid #064e3b; }
+    .tile-hidden { background: linear-gradient(180deg, #bae6fd, #7dd3fc); border: 2px solid #fbbf24; box-shadow: inset 0 0 6px rgba(0,0,0,0.3); }
+    .tile-revealed { background: #ffffff; color: #0f172a; border: 2px solid #f59e0b; transform: scale(1.03); }
+    #categoria {
+      margin-top: 10px;
+      background: #1e3a8a;
+      color: #fde047;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      border: 2px solid #fbbf24;
+      font-size: 0.95rem;
+    }
+    #messaggio {
+      width: 100%;
+      max-width: 860px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #fbbf24;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      color: #fef08a;
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 18px;
+    }
+    .main-grid {
+      width: 100%;
+      max-width: 1000px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+    @media (min-width: 850px) { .main-grid { grid-template-columns: 360px 1fr; } }
+    .wheel-box { display: flex; flex-direction: column; align-items: center; position: relative; }
+    .pointer {
+      width: 0; height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 30px solid #ef4444;
+      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.7));
+      z-index: 10;
+      margin-bottom: -12px;
+    }
+    canvas { border-radius: 50%; box-shadow: 0 0 25px rgba(251, 191, 36, 0.4); }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    .btn {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-spin { background: linear-gradient(180deg, #fbbf24, #d97706); color: #0f172a; }
+    .btn-solve { background: linear-gradient(180deg, #10b981, #059669); color: #fff; }
+    .btn-next { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #0f172a; display: none; }
+    .podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .player-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      opacity: 0.7;
+      transition: all 0.25s;
+    }
+    .player-card.active {
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      border-color: #fbbf24;
+      opacity: 1;
+      transform: translateY(-4px);
+      box-shadow: 0 6px 18px rgba(251, 191, 36, 0.3);
+    }
+    .p-name { font-weight: 700; font-size: 0.9rem; color: #e2e8f0; }
+    .p-manche { font-size: 1.6rem; font-weight: 900; color: #fbbf24; margin: 4px 0; }
+    .p-totale { font-size: 0.8rem; color: #94a3b8; }
+    .keyboard-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .kb-label { font-size: 0.75rem; font-weight: 800; color: #94a3b8; letter-spacing: 1.5px; margin-bottom: 8px; text-transform: uppercase; }
+    .kb-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .key-btn {
+      width: 38px; height: 42px;
+      border: none; border-radius: 8px;
+      font-weight: 800; font-size: 1rem;
+      color: #fff; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .key-cons { background: #2563eb; }
+    .key-cons:hover:not(:disabled) { background: #3b82f6; }
+    .key-voc { background: #d97706; }
+    .key-voc:hover:not(:disabled) { background: #f59e0b; }
+    .key-btn:disabled { background: #1e293b; color: #475569; cursor: not-allowed; }
+    #modale {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.85);
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-card {
+      background: #0f172a; border: 3px solid #fbbf24;
+      border-radius: 16px; padding: 24px; width: 100%; max-width: 440px;
+    }
+    .modal-card h2 { color: #fbbf24; margin-bottom: 14px; font-size: 1.2rem; }
+    .modal-card input {
+      width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #475569;
+      background: #1e293b; color: #fff; font-size: 1.1rem; font-weight: 800;
+      text-transform: uppercase; margin-bottom: 16px;
+    }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 10px; }
+  </style>
 </head>
-<body class="min-h-screen bg-gradient-to-b from-blue-950 via-indigo-950 to-slate-950 text-white p-4 flex flex-col items-center select-none">
+<body>
+  <h1>LA RUOTA DELLA FORTUNA</h1>
 
-  <h1 class="text-3xl sm:text-4xl font-black tracking-wider text-amber-400 drop-shadow mb-4 text-center">
-    LA RUOTA DELLA FORTUNA
-  </h1>
-
-  <div class="w-full max-w-4xl bg-amber-500 p-3 rounded-2xl shadow-2xl border-4 border-amber-300 mb-4">
-    <div id="tabellone" class="bg-emerald-950 p-3 rounded-xl space-y-1.5"></div>
-    <div id="categoria" class="mt-2 bg-blue-900 text-amber-300 text-center py-1.5 rounded-lg font-bold tracking-widest uppercase text-sm sm:text-base border border-amber-400"></div>
+  <div class="board-frame">
+    <div id="tabellone"></div>
+    <div id="categoria"></div>
   </div>
 
-  <div id="messaggio" class="w-full max-w-4xl bg-slate-900/90 border border-amber-400/50 rounded-xl p-3 text-center text-amber-200 font-semibold mb-6">
-    Gira la ruota per iniziare!
-  </div>
+  <div id="messaggio">Gira la ruota per iniziare!</div>
 
-  <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-    <div class="lg:col-span-5 flex flex-col items-center relative">
-      <div class="w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-amber-400 z-10 -mb-3 drop-shadow"></div>
-      <canvas id="ruotaCanvas" width="330" height="330" class="rounded-full shadow-2xl"></canvas>
-      <div class="flex gap-3 mt-4">
-        <button id="btnGira" onclick="giraRuota()" class="px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-black rounded-full shadow-lg transition cursor-pointer">
-          GIRA LA RUOTA
-        </button>
-        <button id="btnRisolvi" onclick="apriModale()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 font-bold rounded-full shadow-lg transition cursor-pointer">
-          RISOLVI
-        </button>
-        <button id="btnProssima" onclick="prossimaManche()" class="hidden px-5 py-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black rounded-full shadow-lg transition cursor-pointer">
-          PROSSIMA MANCHE
-        </button>
+  <div class="main-grid">
+    <div class="wheel-box">
+      <div class="pointer"></div>
+      <canvas id="ruotaCanvas" width="330" height="330"></canvas>
+      <div class="actions">
+        <button id="btnGira" class="btn btn-spin" onclick="giraRuota()">GIRA LA RUOTA</button>
+        <button id="btnRisolvi" class="btn btn-solve" onclick="apriModale()">RISOLVI</button>
+        <button id="btnProssima" class="btn btn-next" onclick="prossimaManche()">PROSSIMA MANCHE</button>
       </div>
     </div>
 
-    <div class="lg:col-span-7 space-y-5">
-      <div id="podio" class="grid grid-cols-3 gap-3"></div>
-      <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700">
-        <p class="text-xs uppercase tracking-wider text-slate-400 mb-2 font-bold">Consonanti</p>
-        <div id="consonanti" class="flex flex-wrap gap-1.5"></div>
-        <p class="text-xs uppercase tracking-wider text-slate-400 mt-4 mb-2 font-bold">Vocali (Costo: 250€)</p>
-        <div id="vocali" class="flex gap-2"></div>
+    <div>
+      <div id="podio" class="podio"></div>
+      <div class="keyboard-box">
+        <div class="kb-label">Consonanti</div>
+        <div id="consonanti" class="kb-row" style="margin-bottom: 14px;"></div>
+        <div class="kb-label">Vocali (Costo: 250€)</div>
+        <div id="vocali" class="kb-row"></div>
       </div>
     </div>
   </div>
 
-  <div id="modale" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
-    <form onsubmit="verificaSoluzione(event)" class="bg-slate-900 border-2 border-amber-400 p-6 rounded-2xl w-full max-w-md space-y-4">
-      <h2 class="text-xl font-bold text-amber-400">Inserisci la soluzione completa</h2>
-      <input id="inputSoluzione" type="text" placeholder="Scrivi qui la frase..." class="w-full p-3 rounded-lg bg-slate-800 border border-slate-600 text-white uppercase font-bold" />
-      <div class="flex justify-end gap-3">
-        <button type="button" onclick="chiudiModale()" class="px-4 py-2 rounded-lg bg-slate-700 hover:bg-slate-600">Annulla</button>
-        <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold">Conferma</button>
+  <div id="modale">
+    <form class="modal-card" onsubmit="verificaSoluzione(event)">
+      <h2>Inserisci la soluzione completa</h2>
+      <input id="inputSoluzione" type="text" placeholder="SCRIVI QUI LA FRASE..." autocomplete="off" />
+      <div class="modal-btns">
+        <button type="button" class="btn" style="background:#475569;color:#fff;" onclick="chiudiModale()">Annulla</button>
+        <button type="submit" class="btn btn-solve">Conferma</button>
       </div>
     </form>
   </div>
+
   <script>
     const FRASI = [
       { categoria: "PROVERBI ITALIANI", testo: "CHI DORME NON PIGLIA PESCI" },
@@ -70,18 +233,18 @@
     ];
 
     const SPICCHI = [
-      { label: "500€", value: 500, color: "#e63946", text: "#fff" },
-      { label: "300€", value: 300, color: "#f4a261", text: "#000" },
-      { label: "BANCAROTTA", value: "BANCAROTTA", color: "#1d1d1d", text: "#fff" },
-      { label: "1000€", value: 1000, color: "#2a9d8f", text: "#fff" },
-      { label: "400€", value: 400, color: "#e9c46a", text: "#000" },
-      { label: "PASSA", value: "PASSA", color: "#ffffff", text: "#000" },
-      { label: "700€", value: 700, color: "#457b9d", text: "#fff" },
-      { label: "200€", value: 200, color: "#a8dadc", text: "#000" },
-      { label: "1500€", value: 1500, color: "#9b5de5", text: "#fff" },
-      { label: "350€", value: 350, color: "#f15bb5", text: "#fff" },
-      { label: "PASSA", value: "PASSA", color: "#ffffff", text: "#000" },
-      { label: "600€", value: 600, color: "#00bbf9", text: "#000" }
+      { label: "500€", value: 500, color: "#dc2626", text: "#fff" },
+      { label: "300€", value: 300, color: "#f59e0b", text: "#000" },
+      { label: "BANCAROTTA", value: "BANCAROTTA", color: "#111827", text: "#fff" },
+      { label: "1000€", value: 1000, color: "#059669", text: "#fff" },
+      { label: "400€", value: 400, color: "#eab308", text: "#000" },
+      { label: "PASSA", value: "PASSA", color: "#f8fafc", text: "#000" },
+      { label: "700€", value: 700, color: "#2563eb", text: "#fff" },
+      { label: "200€", value: 200, color: "#38bdf8", text: "#000" },
+      { label: "1500€", value: 1500, color: "#7c3aed", text: "#fff" },
+      { label: "350€", value: 350, color: "#db2777", text: "#fff" },
+      { label: "PASSA", value: "PASSA", color: "#f8fafc", text: "#000" },
+      { label: "600€", value: 600, color: "#0d9488", text: "#fff" }
     ];
 
     const CONSONANTI = "BCDFGLMNPQRSTVZ".split("");
@@ -100,14 +263,62 @@
     let valoreAttuale = null;
     let angolo = 0;
     let isSpinning = false;
+    let audioCtx = null;
 
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function playSound(tipo) {
+      try {
+        initAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (tipo === "tick") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(750, now);
+          osc.frequency.exponentialRampToValueAtTime(200, now + 0.035);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.start(now); osc.stop(now + 0.035);
+        } else if (tipo === "ding") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now); osc.stop(now + 0.45);
+        } else if (tipo === "errore") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(140, now);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now); osc.stop(now + 0.4);
+        } else if (tipo === "vittoria") {
+          [523, 659, 784, 1046].forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.2, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + idx * 0.12); o.stop(now + idx * 0.12 + 0.35);
+          });
+        }
+      } catch (e) {}
+    }
     const canvas = document.getElementById("ruotaCanvas");
     const ctx = canvas.getContext("2d");
 
     function disegnaRuota() {
       const size = canvas.width;
       const center = size / 2;
-      const radius = center - 10;
+      const radius = center - 8;
       const arc = (2 * Math.PI) / SPICCHI.length;
 
       ctx.clearRect(0, 0, size, size);
@@ -119,8 +330,8 @@
         ctx.arc(center, center, radius, angle, angle + arc);
         ctx.lineTo(center, center);
         ctx.fill();
-        ctx.strokeStyle = "#d4af37";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#fde047";
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
         ctx.save();
@@ -128,33 +339,18 @@
         ctx.rotate(angle + arc / 2);
         ctx.textAlign = "right";
         ctx.fillStyle = s.text;
-        ctx.font = "bold 14px sans-serif";
-        ctx.fillText(s.label, radius - 18, 5);
+        ctx.font = "bold 14px Arial, sans-serif";
+        ctx.fillText(s.label, radius - 16, 5);
         ctx.restore();
       });
 
       ctx.beginPath();
-      ctx.arc(center, center, 25, 0, 2 * Math.PI);
-      ctx.fillStyle = "#d4af37";
+      ctx.arc(center, center, 26, 0, 2 * Math.PI);
+      ctx.fillStyle = "#fbbf24";
       ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fff";
       ctx.stroke();
-    }
-
-    function playTick() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const aCtx = new AudioCtx();
-        const osc = aCtx.createOscillator();
-        const gain = aCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(600, aCtx.currentTime);
-        gain.gain.setValueAtTime(0.05, aCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, aCtx.currentTime + 0.04);
-        osc.connect(gain);
-        gain.connect(aCtx.destination);
-        osc.start();
-        osc.stop(aCtx.currentTime + 0.04);
-      } catch (e) {}
     }
 
     function aggiornaUI() {
@@ -175,18 +371,13 @@
       righe.forEach(riga => {
         const padLeft = Math.floor((14 - riga.length) / 2);
         const rowDiv = document.createElement("div");
-        rowDiv.className = "grid gap-1 sm:gap-1.5";
-        rowDiv.style.gridTemplateColumns = "repeat(14, minmax(0, 1fr))";
+        rowDiv.className = "board-row";
         for (let c = 0; c < 14; c++) {
           const char = riga[c - padLeft] || " ";
           const isLettera = /[A-Z]/.test(char);
           const visibile = isLettera && lettereIndovinate.includes(char);
           const cell = document.createElement("div");
-          cell.className = `h-10 sm:h-14 flex items-center justify-center rounded border-2 font-extrabold text-lg sm:text-2xl transition-all duration-300 ${
-            !isLettera ? "bg-emerald-800/80 border-emerald-900" :
-            visibile ? "bg-white text-slate-900 border-amber-400 shadow-inner" :
-            "bg-sky-200 border-amber-400 shadow-md"
-          }`;
+          cell.className = "tile " + (!isLettera ? "tile-empty" : visibile ? "tile-revealed" : "tile-hidden");
           cell.textContent = visibile ? char : "";
           rowDiv.appendChild(cell);
         }
@@ -194,30 +385,27 @@
       });
 
       document.getElementById("podio").innerHTML = giocatori.map((g, i) => `
-        <div class="p-3 rounded-xl border-2 transition ${turno === i ? "bg-blue-800/90 border-amber-400 scale-105 shadow-lg" : "bg-slate-900/70 border-slate-700 opacity-75"}">
-          <div class="font-bold text-sm truncate">${g.nome}</div>
-          <div class="text-2xl font-black text-amber-400">${g.manche}€</div>
-          <div class="text-xs text-slate-300">Totale: ${g.totale}€</div>
+        <div class="player-card ${turno === i ? "active" : ""}">
+          <div class="p-name">${g.nome}</div>
+          <div class="p-manche">${g.manche}€</div>
+          <div class="p-totale">Totale: ${g.totale}€</div>
         </div>
       `).join("");
 
       document.getElementById("btnGira").disabled = statoTurno !== "GIRA";
-      document.getElementById("btnRisolvi").classList.toggle("hidden", statoTurno === "VITTORIA");
-      document.getElementById("btnProssima").classList.toggle("hidden", statoTurno !== "VITTORIA");
+      document.getElementById("btnRisolvi").style.display = statoTurno === "VITTORIA" ? "none" : "inline-block";
+      document.getElementById("btnProssima").style.display = statoTurno === "VITTORIA" ? "inline-block" : "none";
 
       document.getElementById("consonanti").innerHTML = CONSONANTI.map(c => `
-        <button onclick="scegliConsonante('${c}')" ${statoTurno !== "CONSONANTE" || lettereIndovinate.includes(c) ? "disabled" : ""}
-          class="w-9 h-10 rounded bg-blue-700 hover:bg-blue-600 disabled:bg-slate-800 disabled:text-slate-600 font-bold transition cursor-pointer">${c}</button>
+        <button class="key-btn key-cons" onclick="scegliConsonante('${c}')" ${statoTurno !== "CONSONANTE" || lettereIndovinate.includes(c) ? "disabled" : ""}>${c}</button>
       `).join("");
 
       document.getElementById("vocali").innerHTML = VOCALI.map(v => `
-        <button onclick="compraVocale('${v}')" ${statoTurno !== "GIRA" || lettereIndovinate.includes(v) || giocatori[turno].manche < COSTO_VOCALE ? "disabled" : ""}
-          class="w-10 h-10 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-slate-800 disabled:text-slate-600 font-bold transition cursor-pointer">${v}</button>
+        <button class="key-btn key-voc" onclick="compraVocale('${v}')" ${statoTurno !== "GIRA" || lettereIndovinate.includes(v) || giocatori[turno].manche < COSTO_VOCALE ? "disabled" : ""}>${v}</button>
       `).join("");
     }
-    function setMsg(txt) {
-      document.getElementById("messaggio").textContent = txt;
-    }
+
+    function setMsg(txt) { document.getElementById("messaggio").textContent = txt; }
 
     function passaTurno() {
       turno = (turno + 1) % giocatori.length;
@@ -229,9 +417,10 @@
 
     function giraRuota() {
       if (isSpinning || statoTurno !== "GIRA") return;
+      initAudio();
       isSpinning = true;
       setMsg("La ruota gira...");
-      let velocita = Math.random() * 0.25 + 0.35;
+      let velocita = Math.random() * 0.25 + 0.38;
       const attrito = 0.985;
       let ultimoSpicchio = -1;
 
@@ -245,7 +434,7 @@
         const idx = Math.floor(normAngle / arc);
 
         if (idx !== ultimoSpicchio) {
-          playTick();
+          playSound("tick");
           ultimoSpicchio = idx;
         }
 
@@ -255,11 +444,13 @@
           isSpinning = false;
           const res = SPICCHI[idx];
           if (res.value === "BANCAROTTA") {
+            playSound("errore");
             setMsg(`BANCAROTTA! ${giocatori[turno].nome} perde il montepremi di manche.`);
             giocatori[turno].manche = 0;
             aggiornaUI();
             setTimeout(passaTurno, 1500);
           } else if (res.value === "PASSA") {
+            playSound("errore");
             setMsg("PASSA! Il turno passa al giocatore successivo.");
             setTimeout(passaTurno, 1500);
           } else {
@@ -278,12 +469,14 @@
       lettereIndovinate.push(lettera);
       const occ = FRASI[indiceFrase].testo.split("").filter(c => c === lettera).length;
       if (occ > 0) {
+        playSound("ding");
         const guadagno = occ * valoreAttuale;
         giocatori[turno].manche += guadagno;
         statoTurno = "GIRA";
         setMsg(`Ci sono ${occ} "${lettera}"! Hai guadagnato ${guadagno}€. Gira, compra vocale o risolvi.`);
         aggiornaUI();
       } else {
+        playSound("errore");
         setMsg(`Nessuna "${lettera}" nel tabellone!`);
         aggiornaUI();
         setTimeout(passaTurno, 1200);
@@ -296,9 +489,11 @@
       lettereIndovinate.push(vocale);
       const occ = FRASI[indiceFrase].testo.split("").filter(c => c === vocale).length;
       if (occ > 0) {
+        playSound("ding");
         setMsg(`Trovate ${occ} "${vocale}"!`);
         aggiornaUI();
       } else {
+        playSound("errore");
         setMsg(`Nessuna "${vocale}"!`);
         aggiornaUI();
         setTimeout(passaTurno, 1200);
@@ -306,19 +501,17 @@
     }
 
     function apriModale() {
-      document.getElementById("modale").classList.remove("hidden");
+      document.getElementById("modale").style.display = "flex";
       document.getElementById("inputSoluzione").focus();
     }
-    function chiudiModale() {
-      document.getElementById("modale").classList.add("hidden");
-    }
+    function chiudiModale() { document.getElementById("modale").style.display = "none"; }
 
     function verificaSoluzione(e) {
       e.preventDefault();
       chiudiModale();
       const input = document.getElementById("inputSoluzione");
       if (input.value.trim().toUpperCase() === FRASI[indiceFrase].testo) {
-        confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+        playSound("vittoria");
         lettereIndovinate = FRASI[indiceFrase].testo.split("");
         giocatori = giocatori.map((g, i) =>
           i === turno ? { ...g, totale: g.totale + Math.max(g.manche, 1000), manche: 0 } : { ...g, manche: 0 }
@@ -327,6 +520,7 @@
         setMsg(`ESATTO! ${giocatori[turno].nome} vince la manche!`);
         aggiornaUI();
       } else {
+        playSound("errore");
         setMsg("Soluzione errata! Passa il turno.");
         input.value = "";
         setTimeout(passaTurno, 1200);
