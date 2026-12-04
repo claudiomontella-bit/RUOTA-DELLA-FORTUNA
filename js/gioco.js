@@ -195,13 +195,20 @@ function passaTurno() {
 function animaRuotaRemota(velIniziale) {
   if (isSpinning) return;
   isSpinning = true;
+  document.body.classList.add("wheel-focus");
   let vel = velIniziale;
   function step() {
     angolo += vel;
     vel *= 0.985;
     disegnaRuota();
-    if (vel > 0.002) requestAnimationFrame(step);
-    else isSpinning = false;
+    if (vel > 0.002) {
+      requestAnimationFrame(step);
+    } else {
+      setTimeout(() => {
+        document.body.classList.remove("wheel-focus");
+        isSpinning = false;
+      }, 2000);
+    }
   }
   requestAnimationFrame(step);
 }
@@ -210,9 +217,12 @@ function giraRuota() {
   if (isSpinning || statoTurno !== "GIRA") return;
   initAudio();
   isSpinning = true;
+  document.body.classList.add("wheel-focus");
   setMsg(`${giocatori[turno].nome} gira la ruota...`);
   let velocita = Math.random() * 0.25 + 0.38;
-  connessioniGiocatori.forEach(c => c.conn.send({ type: "WHEEL_SPIN", velocita }));
+  connessioniGiocatori.forEach(c =>
+    c.conn.send({ type: "WHEEL_SPIN", velocita })
+  );
   let ultimoSpicchio = -1;
 
   function anima() {
@@ -223,29 +233,38 @@ function giraRuota() {
     const arc = (2 * Math.PI) / SPICCHI.length;
     const norm = (1.5 * Math.PI - (angolo % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const idx = Math.floor(norm / arc);
-    if (idx !== ultimoSpicchio) { playSound("tick"); ultimoSpicchio = idx; }
+    if (idx !== ultimoSpicchio) {
+      playSound("tick");
+      ultimoSpicchio = idx;
+    }
 
-    if (velocita > 0.002) { requestAnimationFrame(anima); }
-    else {
-      isSpinning = false;
+    if (velocita > 0.002) {
+      requestAnimationFrame(anima);
+    } else {
       const res = SPICCHI[idx];
-      if (res.value === "BANCAROTTA") {
-        playSound("errore");
-        setMsg(`BANCAROTTA! ${giocatori[turno].nome} perde soldi e Auto!`);
-        giocatori[turno].manche = 0; giocatori[turno].haAuto = false;
-        aggiornaUI(); setTimeout(passaTurno, 1600);
-      } else if (res.value === "PASSA") {
-        playSound("errore");
-        setMsg("PASSA! Il turno passa al concorrente successivo.");
-        setTimeout(passaTurno, 1400);
-      } else {
-        premioSpicchio = res.value;
-        statoTurno = "CONSONANTE";
-        setMsg(res.value === "AUTO"
-          ? `🚗 SPICCHIO AUTO! ${giocatori[turno].nome}, scegli una consonante!`
-          : `${res.label}! ${giocatori[turno].nome}, scegli una consonante.`);
-        aggiornaUI();
-      }
+      setTimeout(() => {
+        document.body.classList.remove("wheel-focus");
+        isSpinning = false;
+        if (res.value === "BANCAROTTA") {
+          playSound("errore");
+          setMsg(`BANCAROTTA! ${giocatori[turno].nome} perde soldi e Auto!`);
+          giocatori[turno].manche = 0;
+          giocatori[turno].haAuto = false;
+          aggiornaUI();
+          setTimeout(passaTurno, 1400);
+        } else if (res.value === "PASSA") {
+          playSound("errore");
+          setMsg("PASSA! Il turno passa al concorrente successivo.");
+          setTimeout(passaTurno, 1400);
+        } else {
+          premioSpicchio = res.value;
+          statoTurno = "CONSONANTE";
+          setMsg(res.value === "AUTO"
+            ? `🚗 SPICCHIO AUTO! ${giocatori[turno].nome}, scegli una consonante!`
+            : `${res.label}! ${giocatori[turno].nome}, scegli una consonante.`);
+          aggiornaUI();
+        }
+      }, 2000);
     }
   }
   requestAnimationFrame(anima);
